@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>추억 유리병</title>
+<meta name="description" content="좋았던 순간을 종이별로 접어 유리병에 모으는 앱">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffd9c4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#38242a" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="추억 유리병">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;
+--bg:#ffd9c4;--ink:#54303a;--soft:#85535a;
+--paper:#fffaf5;--line:#f3d3c4;
+--shelf:#c98262;--shelf2:#a9634a;
+--accent:#c73f63;--on:#fff;
+--glass:#ffffff;--sun:#ffe7d3;
+--joy:#ffc94d;--thanks:#8fd0a5;--love:#ff8fa8;--calm:#8dc3ee;--thrill:#c3a3ea}
+@media(prefers-color-scheme:dark){:root{--bg:#38242a;--ink:#fdebe2;--soft:#dcb5ae;--paper:#4a323a;--line:#67474f;--shelf:#7d4b3f;--shelf2:#5d352f;--accent:#ff9db4;--on:#3a1822;--glass:#ffe9e2;--sun:#4a2f35}}
+@font-face{font-family:"Jeju Gothic";src:local("Jeju Gothic"),local("JejuGothic"),url("JejuGothic.ttf") format("truetype");font-display:swap}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.65 "Jeju Gothic","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;
+padding:calc(18px + env(safe-area-inset-top,0px)) 0 calc(48px + env(safe-area-inset-bottom,0px))}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;min-height:44px;border:0;border-radius:22px;padding:8px 18px;background:var(--paper)}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3,p{margin:0;font-weight:400}
+main{max-width:1080px;margin:auto}
+.wrap{padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
+header{text-align:center}
+h1{font-size:34px;line-height:1.15}
+.year{display:flex;justify-content:center;align-items:center;gap:6px;margin-top:6px}
+.year button{width:44px;padding:0;background:none;font-size:22px}
+.year span{min-width:9.5em}
+#jar{display:block;width:100%;padding:0;border-radius:0;background:none;position:relative}
+#jar svg{display:block;width:100%;height:min(56vh,440px);min-height:300px;overflow:visible}
+#body{transform-box:fill-box;transform-origin:50% 100%}
+.shake #body{animation:shake .6s ease-in-out}
+@keyframes shake{20%{transform:rotate(-6deg)}40%{transform:rotate(6deg)}60%{transform:rotate(-4deg)}80%{transform:rotate(3deg)}}
+.drop{animation:drop .8s cubic-bezier(.4,0,.6,1)}
+@keyframes drop{from{transform:translateY(-300px)}75%{transform:none}87%{transform:translateY(-9px)}}
+.acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}
+.go{background:var(--accent);color:var(--on);padding-inline:24px}
+#note{text-align:center;color:var(--soft);margin-top:12px;font-size:15px}
+#open{margin-top:32px}
+#open h2{font-size:24px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}
+.tools input{flex:1 1 200px}
+input,textarea{width:100%;min-height:46px;background:var(--paper);border:2px solid var(--line);border-radius:16px;padding:9px 14px}
+.kinds{display:flex;flex-wrap:wrap;gap:6px}
+.kinds button{display:flex;align-items:center;gap:5px;padding:4px 13px 4px 8px;border:2px solid transparent}
+.kinds button[aria-pressed=true]{border-color:var(--accent)}
+.star{width:26px;height:26px;flex:none;overflow:visible}
+#list h3{margin:20px 0 6px;color:var(--soft)}
+#list ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:8px}
+#list li button{width:100%;height:100%;display:flex;gap:10px;text-align:left;align-items:flex-start;padding:12px 14px;border-radius:18px}
+#list small{display:block;font-size:14px;color:var(--soft)}
+.txt{white-space:pre-wrap;overflow-wrap:anywhere}
+#list .txt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.none{color:var(--soft);padding:18px 0}
+dialog{width:min(460px,calc(100vw - 32px));max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow:auto;border:0;border-radius:26px;padding:22px;background:var(--bg);color:var(--ink);box-shadow:0 20px 50px #0005}
+dialog::backdrop{background:#2d1219a8}
+dialog h2{font-size:22px;margin-bottom:12px}
+dialog label,.lab{display:block;margin:14px 0 5px;font-size:15px;color:var(--soft)}
+dialog .kinds button{background:var(--paper)}
+textarea{min-height:120px;resize:vertical;display:block}
+.end{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:18px}
+#view{text-align:center}
+#view .star{width:104px;height:104px}
+#view[open] .star{animation:pop .5s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes pop{from{transform:translateY(60px) scale(.2) rotate(-90deg);opacity:0}}
+#vText{font-size:20px;line-height:1.75;margin-top:10px}
+#view .end{justify-content:center}
+#err{color:var(--accent);margin-top:10px}
+#toast{position:fixed;left:50%;translate:-50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:9;background:var(--ink);color:var(--bg);border-radius:24px;padding:6px 8px 6px 20px;display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 32px)}
+#toast button{background:none;text-decoration:underline;padding-inline:10px}
+.card{background:var(--paper);border-radius:22px;padding:16px 18px;margin-top:24px}
+.card h2{font-size:20px;margin-bottom:4px}
+.card p{font-size:15px}
+.card button{background:var(--bg)}.card .go{background:var(--accent)}
+.card .acts{justify-content:flex-start;margin-top:12px}
+#code{margin-top:12px;min-height:80px;background:var(--bg)}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="s" viewBox="-12 -12 24 24" overflow="visible"><g id="shape"></g></symbol></svg>
+<main>
+  <header class="wrap">
+    <h1>추억 유리병</h1>
+    <div class="year">
+      <button id="prev" aria-label="이전 해">‹</button><span id="yLabel" aria-live="polite"></span><button id="next" aria-label="다음 해">›</button>
+    </div>
+  </header>
+  <button id="jar" aria-label="유리병을 흔들어 추억 하나 꺼내기">
+    <svg viewBox="0 0 320 370" aria-hidden="true">
+      <defs>
+        <linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="var(--glass)" stop-opacity=".28"/><stop offset=".3" stop-color="var(--glass)" stop-opacity="0"/><stop offset="1" stop-color="var(--glass)" stop-opacity=".16"/></linearGradient>
+      </defs>
+      <circle cx="160" cy="180" r="170" fill="var(--sun)"/>
+      <rect x="-1200" y="336" width="2720" height="18" fill="var(--shelf)"/><rect x="-1200" y="354" width="2720" height="9" fill="var(--shelf2)"/>
+      <ellipse cx="180" cy="338" rx="112" ry="7" fill="var(--shelf2)" opacity=".55"/>
+      <g id="body">
+        <path d="M98 66C98 88 52 92 52 132V300Q52 336 88 336H232Q268 336 268 300V132C268 92 222 88 222 66Z" fill="var(--glass)" opacity=".28"/>
+        <g id="stars"></g>
+        <path d="M98 66C98 88 52 92 52 132V300Q52 336 88 336H232Q268 336 268 300V132C268 92 222 88 222 66Z" fill="url(#g)" stroke="var(--glass)" stroke-width="4"/>
+        <path d="M68 142V286" stroke="var(--glass)" stroke-width="9" stroke-linecap="round" opacity=".75"/><path d="M68 303V307" stroke="var(--glass)" stroke-width="9" stroke-linecap="round" opacity=".75"/>
+        <rect x="90" y="54" width="140" height="15" rx="7.5" fill="var(--glass)" opacity=".85"/>
+        <path d="M103 24H217L211 55H109Z" fill="#d79a6c"/><path d="M180 24H217L211 55H176Z" fill="#b97a50"/><rect x="99" y="17" width="122" height="12" rx="6" fill="#e8b488"/>
+        <path d="M95 76Q160 90 225 76" fill="none" stroke="var(--accent)" stroke-width="5"/>
+        <path d="M160 84C138 66 126 78 132 90C138 98 152 92 160 84C182 66 194 78 188 90C182 98 168 92 160 84ZM160 84L146 112M160 84L176 110" fill="var(--love)" stroke="var(--accent)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
+      </g>
+    </svg>
+  </button>
+  <div class="wrap">
+    <div class="acts"><button class="go" id="add" disabled>별 접어 넣기</button><button id="pick" disabled>병 흔들어 꺼내기</button></div>
+    <p id="note" role="status"></p>
+    <section class="card" id="install" hidden>
+      <h2 id="iTitle">앱으로 설치하기</h2><p id="iText"></p>
+      <div class="acts"><button class="go" id="iGo" hidden>설치하기</button></div>
+    </section>
+    <section id="open" hidden>
+      <h2>별 펼쳐 보기</h2>
+      <div class="tools"><input id="q" type="search" placeholder="추억 찾기" aria-label="추억 찾기"><button id="copy">글로 복사</button></div>
+      <div class="kinds" id="filter" role="group" aria-label="마음별로 보기"></div>
+      <div id="list"></div>
+    </section>
+    <section class="card">
+      <h2>별 보관하기</h2>
+      <p>별은 이 휴대폰 안에만 저장돼요. 다른 사람은 볼 수 없어요. 휴대폰을 바꾸거나 앱을 지우기 전에는 백업 코드를 복사해서 카카오톡 나와의 채팅 같은 곳에 보관해 주세요.</p>
+      <div class="acts"><button class="go" id="bCopy">백업 코드 복사</button><button id="bOpen" aria-expanded="false">백업 불러오기</button><button id="tell">친구에게 알려주기</button></div>
+      <div id="bBox" hidden><textarea id="code" aria-label="백업 코드" placeholder="보관해 둔 백업 코드를 붙여넣어 주세요"></textarea><div class="acts"><button class="go" id="bGo">불러오기</button></div></div>
+      <p id="bMsg" role="status"></p>
+    </section>
+  </div>
+</main>
+
+<dialog id="edit" aria-labelledby="eTitle"><form id="form">
+  <h2 id="eTitle"></h2>
+  <textarea id="text" maxlength="500" required aria-label="추억" placeholder="퇴근길에 본 노을이 정말 예뻤다"></textarea>
+  <span class="lab">어떤 마음이었나요?</span>
+  <div class="kinds" id="kinds" role="group" aria-label="마음 고르기"></div>
+  <label for="date">언제였나요?</label><input id="date" type="date" required>
+  <p id="err" role="alert"></p>
+  <div class="end"><button type="button" id="cancel">취소</button><button class="go" id="save">병에 넣기</button></div>
+</form></dialog>
+
+<dialog id="view" aria-labelledby="vDate">
+  <div id="vStar"></div><p id="vDate"></p><p id="vText" class="txt"></p>
+  <div class="end"><button id="del">지우기</button><button id="fix">고치기</button><button id="again">다른 별 꺼내기</button><button class="go" id="close">다시 넣기</button></div>
+</dialog>
+<div id="toast" role="status" hidden><span></span><button hidden>되돌리기</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i), still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const KIND={joy:'기쁨',thanks:'감사',love:'사랑',calm:'평안',thrill:'설렘'}, WD='일월화수목금토';
+// puffy folded-paper star: rounded outline plus five lit folds
+const pt=(r,a)=>[r*Math.sin(a*Math.PI/180),-r*Math.cos(a*Math.PI/180)].map(n=>n.toFixed(2)).join(' ');
+const ring=[...Array(10)].map((_,i)=>pt(i%2?6.4:10,i*36));
+$('shape').innerHTML=`<path d="M${ring.join('L')}Z" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>`+
+  [0,1,2,3,4].map(i=>`<path d="M0 0L${pt(10.4,i*72)}L${pt(6.6,i*72+36)}Z" fill="#fff" opacity=".38"/>`).join('');
+const star=k=>`<svg class="star" viewBox="-12 -12 24 24" style="color:var(--${KIND[k]?k:'joy'})" aria-hidden="true"><use href="#s" x="-12" y="-12" width="24" height="24"/></svg>`;
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ymd(new Date());
+const nice=s=>{const [y,m,d]=s.split('-').map(Number);return `${y}년 ${m}월 ${d}일 ${WD[new Date(y,m-1,d).getDay()]}요일`};
+let sig='', col=null, all=[], year=new Date().getFullYear(), filter='', kind='joy', editing=null, showing=null, dropId=null, dateTouched=false, loaded=false, timer;
+
+const ofYear=()=>all.filter(s=>+s.date.slice(0,4)===year);
+function drawJar(){
+  const items=ofYear().sort((a,b)=>a.at-b.at||(a.id<b.id?-1:1));
+  let r=17, spots;
+  const layout=r=>{const out=[];for(let row=0;;row++){const y=330-r-row*r*1.72;if(y<128+r)return out;
+    const inset=row*r*1.72<22?14:0, L=60+inset+r+(row%2?r:0), R=260-inset-r;
+    const line=[];for(let x=L;x<=R+.1;x+=2*r)line.push([x,y]);
+    line.sort((a,b)=>Math.sin(a[0]*7+row)-Math.sin(b[0]*7+row));out.push(...line)}};
+  while((spots=layout(r)).length<items.length&&r>4)r--;
+  const now=JSON.stringify(items);if(now!==sig||dropId)$('stars').innerHTML=items.slice(0,spots.length).map((s,i)=>{const [x,y]=spots[i],k=KIND[s.kind]?s.kind:'joy',z=r*1.08;
+    return `<g ${s.id===dropId?'class="drop"':''}><g transform="translate(${x} ${y}) rotate(${i*47%72})" style="color:var(--${k})"><use href="#s" x="${-z}" y="${-z}" width="${2*z}" height="${2*z}"/></g></g>`}).join('');
+  sig=now;dropId=null;
+  $('yLabel').textContent=`${year}년의 병, 별 ${items.length}개`;
+  const ys=[...all.map(s=>+s.date.slice(0,4)),new Date().getFullYear()];
+  $('prev').disabled=year<=Math.min(...ys);$('next').disabled=year>=Math.max(...ys);
+  $('pick').disabled=!items.length;
+  if(loaded)$('note').textContent=items.length?'병을 톡 누르면 추억 하나가 나와요.':'아직 빈 병이에요. 좋았던 순간을 한 줄 적어 첫 별을 넣어 보세요.';
+  $('open').hidden=!items.length;
+}
+function drawList(){
+  const q=$('q').value.trim().toLowerCase(), box=$('list');box.textContent='';
+  const hit=ofYear().filter(s=>(!filter||s.kind===filter)&&s.text.toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date)||b.at-a.at);
+  let mon='',ul;
+  for(const s of hit){
+    const m=+s.date.slice(5,7);
+    if(m!==mon){mon=m;const h=document.createElement('h3');h.textContent=m+'월';ul=document.createElement('ul');box.append(h,ul)}
+    const li=document.createElement('li');
+    li.innerHTML=`<button>${star(s.kind)}<span><small></small><span class="txt"></span></span></button>`;
+    li.querySelector('small').textContent=`${m}월 ${+s.date.slice(8)}일, ${KIND[s.kind]||'기쁨'}`;
+    li.querySelector('.txt').textContent=s.text;
+    li.firstChild.onclick=()=>show(s);ul.append(li);
+  }
+  if(!hit.length)box.innerHTML='<p class="none">찾는 별이 없어요.</p>';
+}
+const draw=()=>{drawJar();drawList()};
+function chips(el,cur,set,all){
+  el.innerHTML=(all?`<button type="button" data-k="" style="padding-left:13px">모두</button>`:'')+Object.keys(KIND).map(k=>`<button type="button" data-k="${k}">${star(k)}${KIND[k]}</button>`).join('');
+  const mark=c=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===c));
+  el.onclick=e=>{const b=e.target.closest('button');if(b){mark(b.dataset.k);set(b.dataset.k)}};mark(cur);return mark;
+}
+const markKind=chips($('kinds'),kind,k=>kind=k);
+chips($('filter'),'',k=>{filter=k;drawList()},true);
+
+function toast(msg,undo){
+  const t=$('toast'),b=t.lastElementChild;t.firstElementChild.textContent=msg;b.hidden=!undo;b.onclick=()=>{t.hidden=true;undo()};
+  t.style.paddingRight=undo?'8px':'20px';t.hidden=false;clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,undo?7000:3000);
+}
+const why=()=>'이 휴대폰에 저장하지 못했어요. 시크릿 모드라면 일반 모드로 열고, 저장 공간이 남아 있는지 확인해 주세요.';
+function openEdit(s,draft){
+  editing=s||null;const v=draft||s||{};
+  $('eTitle').textContent=s?'별 고치기':'어떤 순간을 담을까요?';$('save').textContent=s?'고쳐서 넣기':'병에 넣기';
+  $('text').value=v.text||'';$('date').max=today();$('date').value=v.date||today();dateTouched=!!v.date;kind=v.kind||'joy';markKind(kind);$('err').textContent='';
+  if(!$('edit').open)$('edit').showModal();$('text').focus();
+}
+$('date').oninput=()=>dateTouched=true;
+$('add').onclick=()=>openEdit();
+$('cancel').onclick=()=>$('edit').close();
+$('form').onsubmit=async e=>{
+  e.preventDefault();
+  const text=$('text').value.trim(), date=dateTouched?$('date').value:today();
+  if(!text){$('err').textContent='한 줄만 적어 주세요.';return}
+  if($('save').disabled)return;
+  $('save').disabled=true;
+  const old=editing, ref=old?col.doc(old.id):col.doc();
+  try{
+    year=+date.slice(0,4);
+    await ref.set({text,date,kind,at:old?old.at:Date.now()});
+    $('edit').close();$('text').value='';
+    if(!old&&!still){dropId=ref.id;drawJar();$('jar').scrollIntoView({behavior:'smooth',block:'center'})}else draw();
+    toast(old?'고친 별을 다시 넣었어요.':'추억이 별이 되어 병에 담겼어요.');
+  }catch(x){dropId=null;$('err').textContent=why(x)}
+  $('save').disabled=false;
+};
+function show(s){
+  showing=s;$('vStar').innerHTML=star(s.kind);$('vDate').textContent=nice(s.date);$('vText').textContent=s.text;
+  $('again').hidden=ofYear().length<2;if(!$('view').open)$('view').showModal();
+}
+let last=null,busy=false;
+function pick(){
+  const a=ofYear();if(!a.length){if(col&&loaded)openEdit();return}
+  if(busy)return;busy=true;
+  const pool=a.length>1?a.filter(s=>s.id!==last):a, s=pool[Math.floor(Math.random()*pool.length)];last=s.id;
+  $('view').close();$('jar').classList.add('shake');
+  setTimeout(()=>{$('jar').classList.remove('shake');busy=false;show(s)},still?0:620);
+}
+$('jar').onclick=$('pick').onclick=$('again').onclick=pick;
+$('close').onclick=()=>$('view').close();
+$('fix').onclick=()=>{$('view').close();openEdit(showing)};
+$('del').onclick=async()=>{
+  const {id,...data}=showing;$('view').close();
+  try{await col.doc(id).delete();toast('별을 뺐어요.',()=>col.doc(id).set(data).catch(x=>toast(why(x))))}catch(x){toast('지우지 못했어요. 다시 시도해 주세요.')}
+};
+for(const d of [$('view'),$('edit')])d.addEventListener('click',e=>{if(e.target===d&&d===$('view'))d.close()});
+$('prev').onclick=()=>{year--;draw()};$('next').onclick=()=>{year++;draw()};
+$('q').oninput=drawList;
+$('copy').onclick=async()=>{
+  const t=`${year}년의 추억\n\n`+ofYear().sort((a,b)=>a.date.localeCompare(b.date)).map(s=>`${nice(s.date)} (${KIND[s.kind]||'기쁨'})\n${s.text}`).join('\n\n');
+  try{await navigator.clipboard.writeText(t);toast(`${year}년의 별을 모두 복사했어요.`)}catch{toast('복사하지 못했어요.')}
+};
+drawJar();
+
+/* Every star lives in this phone's own storage, so no two phones ever share a jar. */
+const KEY='memory-jar-v1';
+const ok=s=>s&&typeof s.text==='string'&&/^\d{4}-\d\d-\d\d$/.test(s.date);
+const read=()=>{const o=JSON.parse(localStorage.getItem(KEY)||'{}');if(!o||typeof o!=='object'||Array.isArray(o))throw 0;return o};
+const refresh=()=>{all=Object.entries(read()).filter(([,s])=>ok(s)).map(([id,s])=>({...s,id}));draw()};
+const change=f=>{const o=read();f(o);localStorage.setItem(KEY,JSON.stringify(o));refresh()};
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+col={doc:(id=newId())=>({id,set:async d=>{change(o=>o[id]=d);navigator.storage?.persist?.().catch(()=>{})},delete:async()=>change(o=>delete o[id])})};
+try{
+  loaded=true;refresh();$('add').disabled=false;
+  addEventListener('storage',e=>{if(e.key===KEY)refresh()});
+}catch{loaded=false;$('note').textContent='이 휴대폰의 별을 읽지 못했어요. 시크릿 모드라면 일반 모드로 다시 열어 주세요.'}
+
+/* backup: the code is plain text, and loading one adds to the jar without removing anything */
+const say=t=>$('bMsg').textContent=t;
+$('bCopy').onclick=async()=>{
+  if(!all.length)return say('아직 보관할 별이 없어요.');
+  const code=JSON.stringify({app:KEY,stars:read()});
+  try{await navigator.clipboard.writeText(code);say(`별 ${all.length}개의 백업 코드를 복사했어요. 안전한 곳에 붙여넣어 주세요.`)}
+  catch{$('bBox').hidden=false;$('code').value=code;$('code').select();say('자동으로 복사하지 못했어요. 위의 코드를 길게 눌러 직접 복사해 주세요.')}
+};
+$('bOpen').onclick=()=>{const b=$('bBox');b.hidden=!b.hidden;$('bOpen').setAttribute('aria-expanded',!b.hidden);if(!b.hidden){$('code').value='';$('code').focus()}};
+$('bGo').onclick=()=>{
+  let good;
+  try{const b=JSON.parse($('code').value.trim());if(b.app!==KEY)throw 0;good=Object.entries(b.stars).filter(([,s])=>ok(s))}
+  catch{return say('백업 코드를 읽지 못했어요. 처음부터 끝까지 빠짐없이 붙여넣었는지 확인해 주세요.')}
+  try{
+    let n=0;change(o=>good.forEach(([id,s])=>{if(!Object.hasOwn(o,id)){n++;o[id]={text:s.text,date:s.date,kind:KIND[s.kind]?s.kind:'joy',at:+s.at||0}}}));
+    $('code').value='';$('bBox').hidden=true;$('bOpen').setAttribute('aria-expanded',false);say(n?`별 ${n}개를 병에 넣었어요.`:'백업에 있는 별이 이미 모두 병에 있어요.');
+  }catch{say(why())}
+};
+$('tell').onclick=async()=>{
+  const url=location.href.split(/[?#]/)[0];
+  try{if(navigator.share)await navigator.share({title:'추억 유리병',text:'좋았던 순간을 종이별로 접어 모으는 앱이에요.',url});
+    else{await navigator.clipboard.writeText(url);say('앱 주소를 복사했어요. 내 별은 함께 보내지지 않아요.')}}
+  catch(e){if(e.name!=='AbortError')say('앱 주소: '+url)}
+};
+
+/* install guide, shown only while the page is open in a browser */
+const ua=navigator.userAgent, ios=/iPhone|iPad|iPod/.test(ua)||(/Mac/.test(ua)&&navigator.maxTouchPoints>1);
+const installed=matchMedia('(display-mode:standalone)').matches||navigator.standalone;
+if(!installed){
+  $('install').hidden=false;
+  if(/KAKAOTALK/i.test(ua)){
+    $('iTitle').textContent='인터넷 앱에서 열어 주세요';
+    $('iText').textContent='지금은 카카오톡 안에서 열려 있어서 앱으로 설치할 수 없어요. 여기에 적은 별은 설치한 앱으로 옮겨지지 않으니, 먼저 인터넷 앱에서 열어 주세요.';
+    $('iGo').textContent='인터넷 앱으로 열기';$('iGo').hidden=false;
+    $('iGo').onclick=()=>location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href);
+  }else $('iText').textContent=ios
+    ?'사파리 아래쪽의 공유 버튼을 누르고 "홈 화면에 추가"를 골라 주세요. 사파리에서 적은 별은 설치한 앱으로 옮겨지지 않으니, 먼저 설치한 다음 적어 주세요.'
+    :'브라우저의 점 세 개(또는 줄 세 개) 메뉴를 누르고 "홈 화면에 추가"나 "앱 설치"를 골라 주세요. 홈 화면에서 바로 열 수 있어요.';
+}
+addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();$('iText').textContent='홈 화면에 추가하면 인터넷이 없을 때도 바로 열 수 있어요.';$('iGo').hidden=false;
+  $('iGo').onclick=async()=>{e.prompt();await e.userChoice;$('iGo').hidden=true};
+});
+addEventListener('appinstalled',()=>$('install').hidden=true);
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
