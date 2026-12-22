@@ -9,6 +9,8 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
+  // the app's own "is there a newer version?" check has a new address every time: never store it
+  if (new URL(e.request.url).searchParams.has('v')) return;
   e.respondWith(
     fetch(e.request, { cache: 'no-cache' })
       .then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r; })

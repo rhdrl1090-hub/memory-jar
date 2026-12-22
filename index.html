@@ -58,8 +58,14 @@ h1{font-size:34px;line-height:1.15}
 .dot{border-radius:50%}
 .fly{position:absolute;left:0;top:0;width:104px;height:104px;margin:-52px}
 .fly .star{width:100%;height:100%;filter:none}
-.drop{animation:drop .8s cubic-bezier(.4,0,.6,1)}
-@keyframes drop{from{transform:translateY(-300px)}75%{transform:none}87%{transform:translateY(-9px)}}
+.lid #cork{animation:lid 1.6s cubic-bezier(.2,.7,.3,1)}
+@keyframes lid{20%,72%{transform:translate(56px,-40px) rotate(42deg)}}
+#stars .land{animation:land .55s ease-out}
+@keyframes land{30%{transform:translateY(-14px)}60%{transform:none}80%{transform:translateY(-5px)}}
+.bump #stars>g:not(.land){animation:land .45s ease-out}
+.slip{position:absolute;left:0;top:0;width:210px;height:130px;margin:-65px -105px;border-radius:12px;background:repeating-linear-gradient(#fffaf5 0 24px,#f3d3c4 24px 26px);box-shadow:0 8px 24px #0003}
+#ver{text-align:center;font-size:14px;color:var(--soft);margin-top:28px}
+#upd{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:7;max-width:440px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--paper);border-radius:26px;padding:8px 8px 8px 20px;box-shadow:0 8px 28px #0004}
 .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}
 .go{background:var(--accent);color:var(--on);padding-inline:24px}
 #note{text-align:center;color:var(--soft);margin-top:12px;font-size:15px}
@@ -153,6 +159,7 @@ textarea{min-height:120px;resize:vertical;display:block}
       <div id="bBox" hidden><textarea id="code" aria-label="백업 코드" placeholder="보관해 둔 백업 코드를 붙여넣어 주세요"></textarea><div class="acts"><button class="go" id="bGo">불러오기</button></div></div>
       <p id="bMsg" role="status"></p>
     </section>
+    <p id="ver"></p>
   </div>
 </main>
 
@@ -170,6 +177,7 @@ textarea{min-height:120px;resize:vertical;display:block}
   <div id="burst" aria-hidden="true"></div><div id="vStar"></div><p id="vDate"></p><p id="vText" class="txt"></p>
   <div class="end"><button id="del">지우기</button><button id="fix">고치기</button><button id="again">다른 별 꺼내기</button><button class="go" id="close">다시 넣기</button></div>
 </dialog>
+<div id="upd" role="status" hidden><span>새 버전이 나왔어요</span><button class="go" id="updGo">새로 열기</button></div>
 <div id="fx" aria-hidden="true"></div>
 <div id="toast" role="status" hidden><span></span><button hidden>되돌리기</button></div>
 
@@ -186,7 +194,7 @@ const star=k=>`<svg class="star" viewBox="-12 -12 24 24" style="color:var(--${KI
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>ymd(new Date());
 const nice=s=>{const [y,m,d]=s.split('-').map(Number);return `${y}년 ${m}월 ${d}일 ${WD[new Date(y,m-1,d).getDay()]}요일`};
-let sig='', col=null, all=[], year=new Date().getFullYear(), filter='', kind='joy', editing=null, showing=null, dropId=null, dateTouched=false, loaded=false, timer;
+let sig='', col=null, all=[], year=new Date().getFullYear(), filter='', kind='joy', editing=null, showing=null, newStar=null, dateTouched=false, loaded=false, timer;
 
 const ofYear=()=>all.filter(s=>+s.date.slice(0,4)===year);
 function drawJar(){
@@ -197,9 +205,9 @@ function drawJar(){
     const line=[];for(let x=L;x<=R+.1;x+=2*r)line.push([x,y]);
     line.sort((a,b)=>Math.sin(a[0]*7+row)-Math.sin(b[0]*7+row));out.push(...line)}};
   while((spots=layout(r)).length<items.length&&r>4)r--;
-  const now=JSON.stringify(items);if(now!==sig||dropId)$('stars').innerHTML=items.slice(0,spots.length).map((s,i)=>{const [x,y]=spots[i],k=KIND[s.kind]?s.kind:'joy',z=r*1.08;
-    return `<g ${s.id===dropId?'class="drop"':''}><g transform="translate(${x} ${y}) rotate(${i*47%72})" style="color:var(--${k})"><use href="#s" x="${-z}" y="${-z}" width="${2*z}" height="${2*z}"/></g></g>`}).join('');
-  sig=now;dropId=null;
+  const now=JSON.stringify(items);if(now!==sig)$('stars').innerHTML=items.slice(0,spots.length).map((s,i)=>{const [x,y]=spots[i],k=KIND[s.kind]?s.kind:'joy',z=r*1.08;
+    return `<g ${s.id===newStar?'id="fresh" visibility="hidden"':''}><g transform="translate(${x} ${y}) rotate(${i*47%72})" style="color:var(--${k})"><use href="#s" x="${-z}" y="${-z}" width="${2*z}" height="${2*z}"/></g></g>`}).join('');
+  sig=now;
   $('yLabel').textContent=`${year}년의 병, 별 ${items.length}개`;
   const ys=[...all.map(s=>+s.date.slice(0,4)),new Date().getFullYear()];
   $('prev').disabled=year<=Math.min(...ys);$('next').disabled=year>=Math.max(...ys);
@@ -251,20 +259,21 @@ $('form').onsubmit=async e=>{
   if(!text){$('err').textContent='한 줄만 적어 주세요.';return}
   if($('save').disabled)return;
   $('save').disabled=true;
-  const old=editing, ref=old?col.doc(old.id):col.doc();
+  const old=editing, ref=old?col.doc(old.id):col.doc(), was=year, fly=!old&&!still&&!busy;
   try{
-    year=+date.slice(0,4);
+    year=+date.slice(0,4);if(fly)newStar=ref.id;
     await ref.set({text,date,kind,at:old?old.at:Date.now()});
     $('edit').close();$('text').value='';
-    if(!old&&!still){dropId=ref.id;drawJar();$('jar').scrollIntoView({behavior:'smooth',block:'center'})}else draw();
+    if(fly)await flyIn(kind);
     toast(old?'고친 별을 다시 넣었어요.':'추억이 별이 되어 병에 담겼어요.');
-  }catch(x){dropId=null;$('err').textContent=why(x)}
+  }catch(x){newStar=null;year=was;$('err').textContent=why(x)}
   $('save').disabled=false;
 };
 function show(s){
   showing=s;$('vStar').innerHTML=star(s.kind);$('vDate').textContent=nice(s.date);$('vText').textContent=s.text;
   $('again').hidden=ofYear().length<2;if(!$('view').open)$('view').showModal();
 }
+let last=null,busy=false;
 const wait=t=>new Promise(r=>setTimeout(r,t)), names=Object.keys(KIND);
 // throw n little stars and dots out from (x,y); lift pushes them upwards first
 function sparkle(box,x,y,n,reach,lift=0){
@@ -291,7 +300,32 @@ async function flyOut(s){
   for(let i=0;i<5;i++){await wait(150);const r=f.getBoundingClientRect();sparkle($('fx'),r.left+r.width/2,r.top+r.height/2,4,36)}
   await wait(120);go.cancel();f.remove();
 }
-let last=null,busy=false;
+// the note folds into a star, hops up, and drops through the open neck onto the pile
+async function flyIn(k){
+  const jar=$('jar'),fx=$('fx'),f=document.createElement('div');busy=true;$('save').disabled=false;
+  try{
+    const r=jar.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)jar.scrollIntoView({block:'center'});
+    const cx=innerWidth/2,cy=innerHeight*.45,at=`translate(${cx}px,${cy}px)`;
+    f.className='slip';fx.append(f);
+    await wait(f.animate([{transform:at,opacity:0},{transform:at,opacity:1,offset:.2},{transform:at+' scale(1,.45) rotate(-8deg)',offset:.5},{transform:at+' scale(.3,.4) rotate(60deg)',offset:.8},{transform:at+' scale(.1,.15) rotate(180deg)',opacity:1}],{duration:750,easing:'ease-in-out',fill:'both'}).effect.getTiming().duration);
+    f.getAnimations().forEach(a=>a.cancel());f.className='fly';f.innerHTML=star(k);
+    sparkle(fx,cx,cy,14,95);
+    jar.classList.add('lid');
+    const c=$('cork').getBoundingClientRect(),b=$('body').getBoundingClientRect(),mx=b.left+b.width/2,my=b.top+b.height*.13,to=($('fresh')||$('stars')).getBoundingClientRect(),up=Math.max(40,my-90);
+    const tx=$('fresh')?to.left+to.width/2:mx,ty=$('fresh')?to.top+to.height/2:b.bottom-30,s=$('fresh')?to.width/100:.3;
+    f.animate([{transform:at+' scale(.1) rotate(-180deg)'},{transform:at+' scale(1.1)',offset:.28,easing:'ease-in-out'},
+      {transform:`translate(${mx}px,${up}px) scale(.6) rotate(220deg)`,offset:.68,easing:'ease-in'},
+      {transform:`translate(${mx}px,${my}px) scale(${Math.max(s,.4)}) rotate(290deg)`,offset:.82,easing:'linear'},
+      {transform:`translate(${tx}px,${ty}px) scale(${s}) rotate(360deg)`}],{duration:1300,easing:'cubic-bezier(.2,.9,.3,1.2)',fill:'both'});
+    for(let i=0;i<8;i++){await wait(155);if(i>1){const q=f.getBoundingClientRect();sparkle(fx,q.left+q.width/2,q.top+q.height/2,3,30)}}
+    await wait(60);
+    sparkle(fx,tx,ty,18,100,20);navigator.vibrate?.(30);jar.classList.add('bump');
+  }finally{
+    f.remove();newStar=null;const g=$('fresh');
+    if(g){g.removeAttribute('visibility');g.removeAttribute('id');g.classList.add('land')}
+    busy=false;setTimeout(()=>jar.classList.remove('lid','bump'),600);
+  }
+}
 async function pick(){
   const a=ofYear();if(!a.length){if(col&&loaded)openEdit();return}
   if(busy)return;busy=true;
@@ -383,6 +417,23 @@ addEventListener('beforeinstallprompt',e=>{
   $('iGo').onclick=async()=>{e.prompt();await e.userChoice;$('iGo').hidden=true};
 });
 addEventListener('appinstalled',()=>$('install').hidden=true);
+
+/* Change APP_VERSION with every update: an open app compares it with the copy on the server. */
+var APP_VERSION = '2026.12.22-3';
+$('ver').textContent='버전 '+APP_VERSION;
+let checked=0;
+async function checkUpdate(){
+  if(!location.protocol.startsWith('http')||Date.now()-checked<60000)return;checked=Date.now();
+  try{
+    const r=await fetch('./index.html?v='+Date.now(),{cache:'no-store'}),m=r.ok&&(await r.text()).match(/var APP_VERSION = '([^']+)'/);
+    if(!m)return;
+    const fresh=m[1]===APP_VERSION;$('upd').hidden=fresh;$('ver').textContent='버전 '+APP_VERSION+(fresh?', 최신이에요':', 새 버전이 있어요');
+  }catch{}
+  navigator.serviceWorker?.getRegistration().then(r=>r?.update()).catch(()=>{});
+}
+$('updGo').onclick=()=>location.reload();
+addEventListener('load',checkUpdate);
+document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'&&checkUpdate());
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
