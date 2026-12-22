@@ -20,7 +20,7 @@
 --shelf:#c98262;--shelf2:#a9634a;
 --accent:#c73f63;--on:#fff;
 --glass:#ffffff;--sun:#ffe7d3;
---joy:#ffc94d;--thanks:#8fd0a5;--love:#ff8fa8;--calm:#8dc3ee;--thrill:#c3a3ea}
+--joy:#ffc94d;--thanks:#8fd0a5;--love:#ff8fa8;--calm:#8dc3ee;--thrill:#c3a3ea;--fun:#bfd94f;--delight:#ff9d57}
 @media(prefers-color-scheme:dark){:root{--bg:#38242a;--ink:#fdebe2;--soft:#dcb5ae;--paper:#4a323a;--line:#67474f;--shelf:#7d4b3f;--shelf2:#5d352f;--accent:#ff9db4;--on:#3a1822;--glass:#ffe9e2;--sun:#4a2f35}}
 @font-face{font-family:"Jeju Gothic";src:local("Jeju Gothic"),local("JejuGothic"),url("JejuGothic.ttf") format("truetype");font-display:swap}
 *{box-sizing:border-box;min-width:0}
@@ -44,6 +44,20 @@ h1{font-size:34px;line-height:1.15}
 #body{transform-box:fill-box;transform-origin:50% 100%}
 .shake #body{animation:shake .6s ease-in-out}
 @keyframes shake{20%{transform:rotate(-6deg)}40%{transform:rotate(6deg)}60%{transform:rotate(-4deg)}80%{transform:rotate(3deg)}}
+.shake #stars g{animation:hop .3s ease-in-out infinite alternate}
+.shake #stars>g:nth-child(3n){animation-duration:.21s}.shake #stars>g:nth-child(3n+1){animation-duration:.25s}
+.shake #stars g g{animation:none}
+@keyframes hop{to{transform:translate(3px,-16px)}}
+#cork{transform-box:fill-box;transform-origin:50% 100%}
+.uncork #cork{animation:uncork 1s cubic-bezier(.2,.7,.3,1)}
+@keyframes uncork{35%,60%{transform:translate(46px,-46px) rotate(38deg)}}
+#fx{position:fixed;inset:0;z-index:8;pointer-events:none;overflow:hidden}
+#burst{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.bit{position:absolute;left:0;top:0;width:16px;height:16px;margin:-8px}
+.bit .star,#view .bit .star{width:100%;height:100%;display:block;animation:none}
+.dot{border-radius:50%}
+.fly{position:absolute;left:0;top:0;width:104px;height:104px;margin:-52px}
+.fly .star{width:100%;height:100%;filter:none}
 .drop{animation:drop .8s cubic-bezier(.4,0,.6,1)}
 @keyframes drop{from{transform:translateY(-300px)}75%{transform:none}87%{transform:translateY(-9px)}}
 .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}
@@ -113,7 +127,7 @@ textarea{min-height:120px;resize:vertical;display:block}
         <path d="M98 66C98 88 52 92 52 132V300Q52 336 88 336H232Q268 336 268 300V132C268 92 222 88 222 66Z" fill="url(#g)" stroke="var(--glass)" stroke-width="4"/>
         <path d="M68 142V286" stroke="var(--glass)" stroke-width="9" stroke-linecap="round" opacity=".75"/><path d="M68 303V307" stroke="var(--glass)" stroke-width="9" stroke-linecap="round" opacity=".75"/>
         <rect x="90" y="54" width="140" height="15" rx="7.5" fill="var(--glass)" opacity=".85"/>
-        <path d="M103 24H217L211 55H109Z" fill="#d79a6c"/><path d="M180 24H217L211 55H176Z" fill="#b97a50"/><rect x="99" y="17" width="122" height="12" rx="6" fill="#e8b488"/>
+        <g id="cork"><path d="M103 24H217L211 55H109Z" fill="#d79a6c"/><path d="M180 24H217L211 55H176Z" fill="#b97a50"/><rect x="99" y="17" width="122" height="12" rx="6" fill="#e8b488"/></g>
         <path d="M95 76Q160 90 225 76" fill="none" stroke="var(--accent)" stroke-width="5"/>
         <path d="M160 84C138 66 126 78 132 90C138 98 152 92 160 84C182 66 194 78 188 90C182 98 168 92 160 84ZM160 84L146 112M160 84L176 110" fill="var(--love)" stroke="var(--accent)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>
       </g>
@@ -153,15 +167,16 @@ textarea{min-height:120px;resize:vertical;display:block}
 </form></dialog>
 
 <dialog id="view" aria-labelledby="vDate">
-  <div id="vStar"></div><p id="vDate"></p><p id="vText" class="txt"></p>
+  <div id="burst" aria-hidden="true"></div><div id="vStar"></div><p id="vDate"></p><p id="vText" class="txt"></p>
   <div class="end"><button id="del">지우기</button><button id="fix">고치기</button><button id="again">다른 별 꺼내기</button><button class="go" id="close">다시 넣기</button></div>
 </dialog>
+<div id="fx" aria-hidden="true"></div>
 <div id="toast" role="status" hidden><span></span><button hidden>되돌리기</button></div>
 
 <script>
 {
 const $=i=>document.getElementById(i), still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const KIND={joy:'기쁨',thanks:'감사',love:'사랑',calm:'평안',thrill:'설렘'}, WD='일월화수목금토';
+const KIND={joy:'기쁨',thanks:'감사',love:'사랑',calm:'평안',thrill:'설렘',fun:'재미',delight:'즐거움'}, WD='일월화수목금토';
 // puffy folded-paper star: rounded outline plus five lit folds
 const pt=(r,a)=>[r*Math.sin(a*Math.PI/180),-r*Math.cos(a*Math.PI/180)].map(n=>n.toFixed(2)).join(' ');
 const ring=[...Array(10)].map((_,i)=>pt(i%2?6.4:10,i*36));
@@ -250,13 +265,50 @@ function show(s){
   showing=s;$('vStar').innerHTML=star(s.kind);$('vDate').textContent=nice(s.date);$('vText').textContent=s.text;
   $('again').hidden=ofYear().length<2;if(!$('view').open)$('view').showModal();
 }
+const wait=t=>new Promise(r=>setTimeout(r,t)), names=Object.keys(KIND);
+// throw n little stars and dots out from (x,y); lift pushes them upwards first
+function sparkle(box,x,y,n,reach,lift=0){
+  for(let i=0;i<n;i++){
+    const b=document.createElement('div'),k=names[Math.floor(Math.random()*names.length)],a=(i+Math.random())/n*Math.PI*2,r=reach*(.45+Math.random()*.55),s=.5+Math.random()*.9;
+    b.className='bit';
+    if(i%3)b.innerHTML=star(k);else{b.classList.add('dot');b.style.background=`var(--${k})`}
+    box.append(b);
+    const X=x+Math.cos(a)*r,Y=y+Math.sin(a)*r-lift;
+    b.animate([{transform:`translate(${x}px,${y}px) scale(0)`,opacity:1},
+      {transform:`translate(${X}px,${Y}px) scale(${s}) rotate(${r*2}deg)`,opacity:1,offset:.55,easing:'ease-in'},
+      {transform:`translate(${X}px,${Y+50}px) scale(${s*.4}) rotate(${r*4}deg)`,opacity:0}],
+      {duration:900+Math.random()*500,easing:'cubic-bezier(.1,.8,.3,1)',fill:'both'}).onfinish=()=>b.remove();
+  }
+}
+// the cork pops, the chosen star arcs out of the jar and grows towards the middle of the screen
+async function flyOut(s){
+  const c=$('cork').getBoundingClientRect(),x=c.left+c.width/2,y=c.bottom,cx=innerWidth/2,cy=innerHeight*.4,top=Math.max(50,Math.min(y,cy)-120),f=document.createElement('div');
+  $('jar').classList.add('uncork');sparkle($('fx'),x,y,16,110,40);
+  f.className='fly';f.innerHTML=star(s.kind);$('fx').append(f);
+  const go=f.animate([{transform:`translate(${x}px,${y+20}px) scale(.2)`},
+    {transform:`translate(${(x+cx)/2}px,${top}px) scale(.65) rotate(200deg)`,offset:.5,easing:'ease-in-out'},
+    {transform:`translate(${cx}px,${cy}px) scale(1.15) rotate(360deg)`}],{duration:850,easing:'ease-out',fill:'both'});
+  for(let i=0;i<5;i++){await wait(150);const r=f.getBoundingClientRect();sparkle($('fx'),r.left+r.width/2,r.top+r.height/2,4,36)}
+  await wait(120);go.cancel();f.remove();
+}
 let last=null,busy=false;
-function pick(){
+async function pick(){
   const a=ofYear();if(!a.length){if(col&&loaded)openEdit();return}
   if(busy)return;busy=true;
   const pool=a.length>1?a.filter(s=>s.id!==last):a, s=pool[Math.floor(Math.random()*pool.length)];last=s.id;
-  $('view').close();$('jar').classList.add('shake');
-  setTimeout(()=>{$('jar').classList.remove('shake');busy=false;show(s)},still?0:620);
+  $('view').close();
+  const jar=$('jar');
+  try{
+    if(!still){
+      const r=jar.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)jar.scrollIntoView({block:'center'});
+      navigator.vibrate?.([40,60,40]);
+      jar.classList.add('shake');await wait(620);jar.classList.remove('shake');
+      await flyOut(s);
+    }
+    if($('edit').open||$('view').open)return;
+    show(s);
+    if(!still){const v=$('view').getBoundingClientRect(),t=$('vStar').getBoundingClientRect();sparkle($('burst'),v.width/2,t.top-v.top+t.height/2,30,Math.min(190,v.width/2))}
+  }finally{busy=false;jar.classList.remove('shake');setTimeout(()=>jar.classList.remove('uncork'),300)}
 }
 $('jar').onclick=$('pick').onclick=$('again').onclick=pick;
 $('close').onclick=()=>$('view').close();
